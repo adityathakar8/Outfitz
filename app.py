@@ -233,45 +233,66 @@ def get_demo_products_for_category(category):
 def search_products_on_site(description, site, gender="female"):
     """Search for products on a specific site using SerpAPI with gender-aware search"""
     try:
-        # Create gender-aware search query
-        query = f"{gender} {description[:50]} site:{site}"
+        # Try multiple search strategies for better results
+        search_queries = [
+            f"{gender} {description[:30]}",  # Gender + simplified description
+            f"{description[:40]} {gender}",  # Description + gender
+            f"{description[:50]}"            # Just description as fallback
+        ]
         
-        params = {
-            'engine': 'google_shopping',
-            'q': query,
-            'api_key': SERP_API_KEY,
-            'num': 3,
-            'gl': 'in',  # India
-            'hl': 'en'
-        }
+        for query in search_queries:
+            params = {
+                'engine': 'google_shopping',
+                'q': query,
+                'api_key': SERP_API_KEY,
+                'num': 6,  # Get more results to filter
+                'gl': 'in',  # India
+                'hl': 'en'
+            }
+            
+            response = requests.get('https://serpapi.com/search', params=params, timeout=5)
+            response.raise_for_status()
+            
+            data = response.json()
+            shopping_results = data.get('shopping_results', [])
+            
+            if shopping_results:
+                products = []
+                for result in shopping_results:
+                    try:
+                        # Filter for the target site or common Indian e-commerce sites
+                        result_link = result.get('link', '')
+                        result_source = result.get('source', '').lower()
+                        
+                        if (site.replace('.com', '') in result_link.lower() or 
+                            site.replace('.com', '') in result_source or
+                            any(indian_site in result_link.lower() for indian_site in ['myntra', 'ajio', 'flipkart', 'amazon.in'])):
+                            
+                            product = {
+                                'title': result.get('title', 'Product'),
+                                'image': result.get('thumbnail', ''),
+                                'link': result.get('link', ''),
+                                'price': result.get('price', 'Price not available'),
+                                'source': result.get('source', site)
+                            }
+                            products.append(product)
+                            
+                            if len(products) >= 3:  # Stop when we have enough
+                                break
+                                
+                    except Exception as e:
+                        logging.error(f"Error parsing product result: {str(e)}")
+                        continue
+                
+                if products:
+                    logging.info(f"Found {len(products)} products using query: {query}")
+                    return products[:3]
         
-        response = requests.get('https://serpapi.com/search', params=params, timeout=5)
-        response.raise_for_status()
-        
-        data = response.json()
-        
-        products = []
-        shopping_results = data.get('shopping_results', [])
-        
-        for result in shopping_results[:3]:
-            try:
-                product = {
-                    'title': result.get('title', 'Product'),
-                    'image': result.get('thumbnail', ''),
-                    'link': result.get('link', ''),
-                    'price': result.get('price', 'Price not available'),
-                    'source': result.get('source', site)
-                }
-                products.append(product)
-            except Exception as e:
-                logging.error(f"Error parsing product result: {str(e)}")
-                continue
-        
-        logging.info(f"Found {len(products)} products on {site}")
-        return products
+        logging.info(f"No products found for any search query")
+        return []
         
     except Exception as e:
-        logging.error(f"Error searching {site}: {str(e)}")
+        logging.error(f"Error searching: {str(e)}")
         return []
 
 @app.errorhandler(404)
