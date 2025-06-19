@@ -24,30 +24,52 @@
                 <div class="card shadow-lg border-0">
                     <div class="card-body p-5">
                         <form id="uploadForm" enctype="multipart/form-data">
-                            <div class="upload-area" id="uploadArea">
-                                <div class="upload-content text-center">
-                                    <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
-                                    <h5 class="mb-3">Drop your outfit photo here</h5>
-                                    <p class="text-muted mb-3">or click to browse</p>
-                                    <input type="file" id="imageInput" name="image" accept="image/*" class="d-none">
-                                    <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('imageInput').click()">
-                                        <i class="fas fa-folder-open me-2"></i>Choose Photo
-                                    </button>
+                            <div class="row">
+                                <!-- Outfit Photo Upload -->
+                                <div class="col-md-6">
+                                    <h6 class="text-center mb-3"><i class="fas fa-tshirt me-2"></i>Outfit Photo</h6>
+                                    <div class="upload-area" id="outfitUploadArea">
+                                        <div class="upload-content text-center">
+                                            <i class="fas fa-camera fa-2x text-primary mb-2"></i>
+                                            <p class="mb-2">Drop outfit photo here</p>
+                                            <input type="file" id="outfitInput" name="outfit_image" accept="image/*" class="d-none">
+                                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="document.getElementById('outfitInput').click()">
+                                                <i class="fas fa-folder-open me-1"></i>Choose Outfit
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="outfitPreview" class="mt-3 d-none text-center">
+                                        <img id="outfitImg" src="" alt="Outfit Preview" class="img-fluid rounded shadow" style="max-height: 200px;">
+                                    </div>
+                                </div>
+
+                                <!-- Selfie Upload -->
+                                <div class="col-md-6">
+                                    <h6 class="text-center mb-3"><i class="fas fa-user me-2"></i>Your Selfie (Optional)</h6>
+                                    <div class="upload-area" id="selfieUploadArea">
+                                        <div class="upload-content text-center">
+                                            <i class="fas fa-user-circle fa-2x text-success mb-2"></i>
+                                            <p class="mb-2">Drop your selfie here</p>
+                                            <input type="file" id="selfieInput" name="selfie_image" accept="image/*" class="d-none">
+                                            <button type="button" class="btn btn-outline-success btn-sm" onclick="document.getElementById('selfieInput').click()">
+                                                <i class="fas fa-folder-open me-1"></i>Choose Selfie
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="selfiePreview" class="mt-3 d-none text-center">
+                                        <img id="selfieImg" src="" alt="Selfie Preview" class="img-fluid rounded shadow" style="max-height: 200px;">
+                                    </div>
+                                    <small class="text-muted d-block text-center mt-2">Add a selfie for personalized outfit recommendations</small>
                                 </div>
                             </div>
                             
-                            <div id="imagePreview" class="mt-4 d-none">
-                                <div class="text-center">
-                                    <img id="previewImg" src="" alt="Preview" class="img-fluid rounded shadow" style="max-height: 300px;">
-                                    <div class="mt-3">
-                                        <button type="submit" class="btn btn-primary btn-lg me-3">
-                                            <i class="fas fa-magic me-2"></i>Analyze Outfit
-                                        </button>
-                                        <button type="button" class="btn btn-outline-secondary" onclick="resetUpload()">
-                                            <i class="fas fa-times me-2"></i>Remove
-                                        </button>
-                                    </div>
-                                </div>
+                            <div id="analysisButtons" class="mt-4 text-center d-none">
+                                <button type="submit" class="btn btn-primary btn-lg me-3">
+                                    <i class="fas fa-magic me-2"></i>Analyze Look
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="resetUpload()">
+                                    <i class="fas fa-times me-2"></i>Reset
+                                </button>
                             </div>
                         </form>
                     </div>

@@ -4,10 +4,15 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('Script loaded successfully');
     
     const uploadForm = document.getElementById('uploadForm');
-    const uploadArea = document.getElementById('uploadArea');
-    const imageInput = document.getElementById('imageInput');
-    const imagePreview = document.getElementById('imagePreview');
-    const previewImg = document.getElementById('previewImg');
+    const outfitUploadArea = document.getElementById('outfitUploadArea');
+    const selfieUploadArea = document.getElementById('selfieUploadArea');
+    const outfitInput = document.getElementById('outfitInput');
+    const selfieInput = document.getElementById('selfieInput');
+    const outfitPreview = document.getElementById('outfitPreview');
+    const selfiePreview = document.getElementById('selfiePreview');
+    const outfitImg = document.getElementById('outfitImg');
+    const selfieImg = document.getElementById('selfieImg');
+    const analysisButtons = document.getElementById('analysisButtons');
     const loadingSection = document.getElementById('loadingSection');
     const errorSection = document.getElementById('errorSection');
     const resultsSection = document.getElementById('resultsSection');
@@ -15,46 +20,76 @@ document.addEventListener('DOMContentLoaded', function() {
     
     console.log('All elements found:', {
         uploadForm: !!uploadForm,
-        uploadArea: !!uploadArea,
-        imageInput: !!imageInput,
-        imagePreview: !!imagePreview,
-        previewImg: !!previewImg
+        outfitUploadArea: !!outfitUploadArea,
+        selfieUploadArea: !!selfieUploadArea,
+        outfitInput: !!outfitInput,
+        selfieInput: !!selfieInput
     });
 
-    // Drag and drop functionality
-    uploadArea.addEventListener('dragover', (e) => {
+    // Drag and drop functionality for outfit
+    outfitUploadArea.addEventListener('dragover', (e) => {
         e.preventDefault();
-        uploadArea.classList.add('dragover');
+        outfitUploadArea.classList.add('dragover');
     });
 
-    uploadArea.addEventListener('dragleave', () => {
-        uploadArea.classList.remove('dragover');
+    outfitUploadArea.addEventListener('dragleave', () => {
+        outfitUploadArea.classList.remove('dragover');
     });
 
-    uploadArea.addEventListener('drop', (e) => {
+    outfitUploadArea.addEventListener('drop', (e) => {
         e.preventDefault();
-        uploadArea.classList.remove('dragover');
+        outfitUploadArea.classList.remove('dragover');
         const files = e.dataTransfer.files;
         if (files.length > 0) {
-            handleFileSelect(files[0]);
+            handleFileSelect(files[0], 'outfit');
         }
     });
 
-    uploadArea.addEventListener('click', () => {
-        console.log('Upload area clicked');
-        imageInput.click();
+    outfitUploadArea.addEventListener('click', () => {
+        console.log('Outfit area clicked');
+        outfitInput.click();
     });
 
-    imageInput.addEventListener('change', (e) => {
+    outfitInput.addEventListener('change', (e) => {
         if (e.target.files.length > 0) {
-            handleFileSelect(e.target.files[0]);
+            handleFileSelect(e.target.files[0], 'outfit');
+        }
+    });
+
+    // Drag and drop functionality for selfie
+    selfieUploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        selfieUploadArea.classList.add('dragover');
+    });
+
+    selfieUploadArea.addEventListener('dragleave', () => {
+        selfieUploadArea.classList.remove('dragover');
+    });
+
+    selfieUploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        selfieUploadArea.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            handleFileSelect(files[0], 'selfie');
+        }
+    });
+
+    selfieUploadArea.addEventListener('click', () => {
+        console.log('Selfie area clicked');
+        selfieInput.click();
+    });
+
+    selfieInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            handleFileSelect(e.target.files[0], 'selfie');
         }
     });
 
     uploadForm.addEventListener('submit', handleFormSubmit);
 
-    function handleFileSelect(file) {
-        console.log('File selected:', file.name, file.type, file.size);
+    function handleFileSelect(file, type) {
+        console.log('File selected:', file.name, file.type, file.size, 'for', type);
         
         // Validate file type
         if (!file.type.startsWith('image/')) {
@@ -73,9 +108,20 @@ document.addEventListener('DOMContentLoaded', function() {
         console.log('File validation passed, reading file...');
         const reader = new FileReader();
         reader.onload = (e) => {
-            console.log('File read successfully');
-            previewImg.src = e.target.result;
-            imagePreview.classList.remove('d-none');
+            console.log('File read successfully for', type);
+            if (type === 'outfit') {
+                outfitImg.src = e.target.result;
+                outfitPreview.classList.remove('d-none');
+            } else if (type === 'selfie') {
+                selfieImg.src = e.target.result;
+                selfiePreview.classList.remove('d-none');
+            }
+            
+            // Show analysis buttons if at least outfit is uploaded
+            if (outfitInput.files.length > 0) {
+                analysisButtons.classList.remove('d-none');
+            }
+            
             hideError();
         };
         reader.onerror = (e) => {
@@ -89,9 +135,9 @@ document.addEventListener('DOMContentLoaded', function() {
         e.preventDefault();
         console.log('Form submitted');
         
-        if (!imageInput.files.length) {
-            console.log('No file selected');
-            showError('Please select an image first.');
+        if (!outfitInput.files.length) {
+            console.log('No outfit file selected');
+            showError('Please select an outfit photo first.');
             return;
         }
 
@@ -101,7 +147,13 @@ document.addEventListener('DOMContentLoaded', function() {
         hideResults();
 
         const formData = new FormData();
-        formData.append('image', imageInput.files[0]);
+        formData.append('outfit_image', outfitInput.files[0]);
+        
+        // Add selfie if uploaded
+        if (selfieInput.files.length > 0) {
+            formData.append('selfie_image', selfieInput.files[0]);
+            console.log('Including selfie for personalized analysis');
+        }
 
         try {
             console.log('Sending request to /analyze_outfit');
@@ -129,9 +181,38 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function displayResults(data) {
         console.log('Displaying results:', data);
-        const { fashion_items, search_results } = data;
+        const { fashion_items, search_results, suitability } = data;
         
         resultsContainer.innerHTML = '';
+
+        // Display suitability analysis if available
+        if (suitability) {
+            const suitabilityHtml = `
+                <div class="card mb-4 border-success">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="fas fa-heart me-2"></i>Personalized Style Analysis</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3 text-center">
+                                <div class="display-6 text-success fw-bold">${suitability.rating}/10</div>
+                                <small class="text-muted">Suitability Rating</small>
+                            </div>
+                            <div class="col-md-9">
+                                <p class="mb-2"><strong>Skin Tone:</strong> ${suitability.skin_tone}</p>
+                                <p class="mb-2"><strong>Face Shape:</strong> ${suitability.face_shape}</p>
+                                <p class="mb-2"><strong>Color Match:</strong> ${suitability.color_match}</p>
+                                <p class="mb-2"><strong>Style Match:</strong> ${suitability.style_match}</p>
+                                <div class="alert alert-light mt-3 mb-0">
+                                    <strong>Recommendation:</strong> ${suitability.recommendation}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            resultsContainer.innerHTML += suitabilityHtml;
+        }
 
         // Display detected gender if available
         const detectedGender = fashion_items.gender;
@@ -249,8 +330,11 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     window.resetUpload = function() {
-        imageInput.value = '';
-        imagePreview.classList.add('d-none');
+        outfitInput.value = '';
+        selfieInput.value = '';
+        outfitPreview.classList.add('d-none');
+        selfiePreview.classList.add('d-none');
+        analysisButtons.classList.add('d-none');
         hideError();
         hideResults();
     };

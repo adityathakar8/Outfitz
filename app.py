@@ -25,42 +25,69 @@ def index():
 @app.route('/analyze_outfit', methods=['POST'])
 def analyze_outfit():
     try:
-        if 'image' not in request.files:
-            return jsonify({'error': 'No image file provided'}), 400
+        # Check for outfit image (required)
+        if 'outfit_image' not in request.files:
+            return jsonify({'error': 'No outfit image file provided'}), 400
         
-        image_file = request.files['image']
-        if image_file.filename == '':
-            return jsonify({'error': 'No image file selected'}), 400
+        outfit_file = request.files['outfit_image']
+        if outfit_file.filename == '':
+            return jsonify({'error': 'No outfit image file selected'}), 400
         
-        # Validate image file type
+        # Check for selfie image (optional)
+        selfie_file = request.files.get('selfie_image')
+        has_selfie = selfie_file and selfie_file.filename != ''
+        
+        # Validate outfit image file type
         allowed_extensions = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
-        if not (image_file.filename and '.' in image_file.filename and 
-                image_file.filename.rsplit('.', 1)[1].lower() in allowed_extensions):
-            return jsonify({'error': 'Invalid image format. Please upload PNG, JPG, JPEG, GIF, or WebP files.'}), 400
+        if not (outfit_file.filename and '.' in outfit_file.filename and 
+                outfit_file.filename.rsplit('.', 1)[1].lower() in allowed_extensions):
+            return jsonify({'error': 'Invalid outfit image format. Please upload PNG, JPG, JPEG, GIF, or WebP files.'}), 400
         
-        # Convert image to base64
-        image_data = image_file.read()
-        base64_image = base64.b64encode(image_data).decode('utf-8')
+        # Validate selfie image file type if provided
+        if has_selfie:
+            if not (selfie_file and selfie_file.filename and '.' in selfie_file.filename and 
+                    selfie_file.filename.rsplit('.', 1)[1].lower() in allowed_extensions):
+                return jsonify({'error': 'Invalid selfie image format. Please upload PNG, JPG, JPEG, GIF, or WebP files.'}), 400
         
-        logging.info("Starting outfit analysis...")
+        # Convert images to base64
+        outfit_data = outfit_file.read()
+        base64_outfit = base64.b64encode(outfit_data).decode('utf-8')
         
-        # Analyze image with GPT-4o Vision
-        fashion_items = analyze_image_with_gpt4o(base64_image)
+        base64_selfie = None
+        if has_selfie and selfie_file:
+            selfie_data = selfie_file.read()
+            base64_selfie = base64.b64encode(selfie_data).decode('utf-8')
+        
+        logging.info(f"Starting outfit analysis... (selfie included: {has_selfie})")
+        
+        # Analyze outfit with GPT-4o Vision
+        fashion_items = analyze_image_with_gpt4o(base64_outfit)
         
         if not fashion_items:
             return jsonify({'error': 'Could not analyze the outfit. Please try with a clearer image.'}), 400
         
         logging.info(f"Fashion items detected: {fashion_items}")
         
+        # Analyze outfit suitability if selfie is provided
+        suitability_analysis = None
+        if has_selfie and base64_selfie:
+            suitability_analysis = analyze_outfit_suitability(base64_outfit, base64_selfie, fashion_items)
+            logging.info(f"Suitability analysis: {suitability_analysis}")
+        
         # Search for similar products
         search_results = search_similar_products(fashion_items)
         
         logging.info(f"Returning response with {len(search_results)} categories")
         
-        return jsonify({
+        response_data = {
             'fashion_items': fashion_items,
             'search_results': search_results
-        })
+        }
+        
+        if suitability_analysis:
+            response_data['suitability'] = suitability_analysis
+        
+        return jsonify(response_data)
         
     except Exception as e:
         logging.error(f"Error in analyze_outfit: {str(e)}")
@@ -240,6 +267,79 @@ def simplify_description_basic(description):
     
     simplified = ' '.join(simplified_words[:5])  # Limit to 5 key words
     return simplified if simplified else description[:30]  # Fallback to truncated original
+
+def analyze_outfit_suitability(base64_outfit, base64_selfie, fashion_items):
+    """Analyze how well the outfit suits the person using GPT-4o Vision"""
+    if not openai_client:
+        return None
+    
+    try:
+        # Get gender and style info from fashion analysis
+        gender = fashion_items.get('gender', 'person')
+        style = fashion_items.get('style', 'outfit')
+        
+        response = openai_client.chat.completions.create(
+            model="gpt-4o",
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": f"""You are a professional fashion stylist. Analyze how well this outfit suits the person based on their appearance.
+
+Look at the person's:
+- Skin tone (warm, cool, neutral)
+- Face shape (round, oval, square, heart, etc.)
+- Hair color and style
+- Overall features
+
+Then evaluate the outfit's:
+- Colors and how they complement the skin tone
+- Style and how it flatters the face shape and body
+- Overall harmony with the person's features
+
+The outfit is described as: {gender} {style} style
+
+Provide your analysis in this JSON format:
+{{
+    "rating": "score from 1-10",
+    "skin_tone": "analysis of skin tone (warm/cool/neutral)",
+    "face_shape": "observed face shape",
+    "color_match": "how well outfit colors suit the skin tone",
+    "style_match": "how well the style suits the person",
+    "recommendation": "brief recommendation with specific styling tips"
+}}
+
+Be encouraging and constructive in your feedback."""
+                        },
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": f"data:image/jpeg;base64,{base64_selfie}"}
+                        },
+                        {
+                            "type": "image_url", 
+                            "image_url": {"url": f"data:image/jpeg;base64,{base64_outfit}"}
+                        }
+                    ]
+                }
+            ],
+            response_format={"type": "json_object"},
+            max_tokens=400
+        )
+        
+        content = response.choices[0].message.content
+        if content:
+            result = json.loads(content)
+            logging.info(f"Suitability analysis result: {result}")
+            return result
+        else:
+            logging.error("Empty response from GPT-4o suitability analysis")
+            return None
+            
+    except Exception as e:
+        logging.error(f"Error in outfit suitability analysis: {str(e)}")
+        return None
 
 def get_demo_products():
     """Return demo products when search fails"""
