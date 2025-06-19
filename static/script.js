@@ -87,12 +87,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
     async function handleFormSubmit(e) {
         e.preventDefault();
+        console.log('Form submitted');
         
         if (!imageInput.files.length) {
+            console.log('No file selected');
             showError('Please select an image first.');
             return;
         }
 
+        console.log('Starting analysis...');
         showLoading();
         hideError();
         hideResults();
@@ -101,12 +104,15 @@ document.addEventListener('DOMContentLoaded', function() {
         formData.append('image', imageInput.files[0]);
 
         try {
+            console.log('Sending request to /analyze_outfit');
             const response = await fetch('/analyze_outfit', {
                 method: 'POST',
                 body: formData
             });
 
+            console.log('Response received:', response.status);
             const data = await response.json();
+            console.log('Response data:', data);
 
             if (!response.ok) {
                 throw new Error(data.error || 'Failed to analyze outfit');
@@ -122,6 +128,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function displayResults(data) {
+        console.log('Displaying results:', data);
         const { fashion_items, search_results } = data;
         
         resultsContainer.innerHTML = '';
