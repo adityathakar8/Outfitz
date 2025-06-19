@@ -437,10 +437,32 @@ def search_products_on_site(description, site, gender="female"):
                             site.replace('.com', '') in result_source or
                             any(indian_site in result_link.lower() for indian_site in ['myntra', 'ajio', 'flipkart', 'amazon.in'])):
                             
+                            # Get the actual product link - SerpAPI provides this in different fields
+                            product_link = (result.get('link') or 
+                                          result.get('product_link') or 
+                                          result.get('merchant', {}).get('link', '') or
+                                          '')
+                            
+                            # Debug log to see what links we're getting
+                            logging.info(f"Product link extracted: {product_link} from result keys: {list(result.keys())}")
+                            
+                            # If no direct link, try to construct store search URL as fallback
+                            if not product_link and result.get('source'):
+                                source = result.get('source', '').lower()
+                                product_title = result.get('title', '')
+                                if 'myntra' in source:
+                                    # Create Myntra search URL
+                                    search_term = product_title.replace(' ', '%20')
+                                    product_link = f"https://www.myntra.com/{search_term}"
+                                elif 'ajio' in source:
+                                    # Create Ajio search URL  
+                                    search_term = product_title.replace(' ', '-').lower()
+                                    product_link = f"https://www.ajio.com/search/?text={search_term}"
+                            
                             product = {
                                 'title': result.get('title', 'Product'),
                                 'image': result.get('thumbnail', ''),
-                                'link': result.get('link', ''),
+                                'link': product_link,
                                 'price': result.get('price', 'Price not available'),
                                 'source': result.get('source', site)
                             }
