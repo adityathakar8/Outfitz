@@ -203,7 +203,14 @@ def search_similar_products(fashion_items):
                         
             except Exception as e:
                 logging.error(f"Error searching for {category}: {str(e)}")
-                continue
+                # Always provide demo products as fallback when search fails
+                demo_products = get_demo_products_for_category(category)
+                category_results.extend(demo_products)
+            
+            # Ensure we always have results - if still empty, add demo products
+            if not category_results:
+                demo_products = get_demo_products_for_category(category)
+                category_results.extend(demo_products)
             
             # Take top 3 results
             search_results[category] = category_results[:3]
@@ -419,7 +426,7 @@ def search_products_on_site(description, site, gender="female"):
                 'hl': 'en'
             }
             
-            response = requests.get('https://serpapi.com/search', params=params, timeout=5)
+            response = requests.get('https://serpapi.com/search', params=params, timeout=10)
             response.raise_for_status()
             
             data = response.json()
@@ -482,6 +489,12 @@ def search_products_on_site(description, site, gender="female"):
         logging.info(f"No products found for any search query")
         return []
         
+    except requests.exceptions.Timeout:
+        logging.error(f"Timeout error when searching - network connection slow")
+        return []
+    except requests.exceptions.ConnectionError:
+        logging.error(f"Connection error when searching - network unavailable")
+        return []
     except Exception as e:
         logging.error(f"Error searching: {str(e)}")
         return []
