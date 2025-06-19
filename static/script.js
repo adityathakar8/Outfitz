@@ -201,15 +201,21 @@ document.addEventListener('DOMContentLoaded', function() {
         const productPrice = product.price || 'Price not available';
         const productLink = product.link || '#';
         const productSource = product.source || 'Store';
+        const isBestMatch = product.is_best_match || false;
+
+        const bestMatchBadge = isBestMatch ? 
+            '<div class="badge bg-info text-dark mb-2"><i class="fas fa-search me-1"></i>Best match found</div>' : '';
 
         return `
             <div class="col-md-4">
                 <div class="card product-card shadow-sm border-0 h-100">
                     <img src="${imageUrl}" class="card-img-top product-image" alt="${productTitle}" onerror="this.src='https://via.placeholder.com/200x200?text=No+Image'">
                     <div class="card-body d-flex flex-column">
+                        ${bestMatchBadge}
                         <h6 class="card-title">${productTitle}</h6>
                         <p class="card-text text-success fw-bold">${productPrice}</p>
                         <p class="card-text"><small class="text-muted">from ${productSource}</small></p>
+                        ${isBestMatch ? '<p class="text-sm text-muted fst-italic">Closest match for your style</p>' : ''}
                         <div class="mt-auto">
                             <a href="${productLink}" target="_blank" rel="noopener noreferrer" class="btn btn-shop-now btn-primary w-100">
                                 <i class="fas fa-shopping-cart me-2"></i>Shop Now

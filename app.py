@@ -162,6 +162,17 @@ def search_similar_products(fashion_items):
                 # Search on first site only with gender-aware query
                 products = search_products_on_site(description, sites[0], gender)
                 category_results.extend(products)
+                
+                # If no products found or very few results, try fallback with simplified description
+                if len(category_results) <= 1:
+                    logging.info(f"Few results for {category}, trying simplified search...")
+                    simplified_description = simplify_item_description(description)
+                    if simplified_description and simplified_description != description:
+                        fallback_products = search_products_on_site(simplified_description, sites[0], gender)
+                        # Mark these as "best match" products
+                        for product in fallback_products:
+                            product['is_best_match'] = True
+                        category_results.extend(fallback_products)
                         
             except Exception as e:
                 logging.error(f"Error searching for {category}: {str(e)}")
@@ -171,6 +182,64 @@ def search_similar_products(fashion_items):
             search_results[category] = category_results[:3]
     
     return search_results
+
+def simplify_item_description(original_description):
+    """Use GPT-4o to simplify item description for better search results"""
+    if not openai_client:
+        # Fallback simplification without AI
+        return simplify_description_basic(original_description)
+    
+    try:
+        response = openai_client.chat.completions.create(
+            model="gpt-4o",
+            messages=[
+                {
+                    "role": "user",
+                    "content": f"""The user is trying to find an outfit online that matches this description:
+
+"{original_description}"
+
+The search didn't return exact results. Suggest a simplified version of this item description that is close in color, cut, and style but avoids exact pattern details or fabric complexity. Use common e-commerce-friendly keywords for better matchability.
+
+Output only the revised description, no explanations."""
+                }
+            ],
+            max_tokens=100
+        )
+        
+        simplified = response.choices[0].message.content.strip() if response.choices[0].message.content else None
+        if simplified:
+            logging.info(f"Simplified '{original_description}' to '{simplified}'")
+            return simplified
+        else:
+            return simplify_description_basic(original_description)
+            
+    except Exception as e:
+        logging.error(f"Error simplifying description: {str(e)}")
+        return simplify_description_basic(original_description)
+
+def simplify_description_basic(description):
+    """Basic description simplification without AI"""
+    # Remove complex pattern descriptions and simplify to basic terms
+    words = description.lower().split()
+    
+    # Keep color words
+    colors = ['black', 'white', 'blue', 'red', 'green', 'yellow', 'pink', 'purple', 'brown', 'gray', 'grey', 'orange', 'beige', 'navy', 'maroon']
+    
+    # Keep basic clothing terms
+    clothing_terms = ['shirt', 'blouse', 'top', 'pants', 'jeans', 'skirt', 'dress', 'shoes', 'sandals', 'sneakers', 'boots', 'kurta', 'kurti', 'saree', 'churidar', 'dhoti']
+    
+    # Keep style terms
+    style_terms = ['casual', 'formal', 'ethnic', 'traditional', 'modern', 'slim', 'regular', 'loose', 'fitted']
+    
+    simplified_words = []
+    for word in words:
+        clean_word = word.replace(',', '').replace('.', '')
+        if clean_word in colors or clean_word in clothing_terms or clean_word in style_terms:
+            simplified_words.append(clean_word)
+    
+    simplified = ' '.join(simplified_words[:5])  # Limit to 5 key words
+    return simplified if simplified else description[:30]  # Fallback to truncated original
 
 def get_demo_products():
     """Return demo products when search fails"""
