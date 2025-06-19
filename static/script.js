@@ -133,6 +133,18 @@ document.addEventListener('DOMContentLoaded', function() {
         
         resultsContainer.innerHTML = '';
 
+        // Display detected gender if available
+        const detectedGender = fashion_items.gender;
+        if (detectedGender) {
+            const genderHtml = `
+                <div class="alert alert-info mb-4">
+                    <i class="fas fa-user me-2"></i>
+                    <strong>Detected:</strong> ${detectedGender.charAt(0).toUpperCase() + detectedGender.slice(1)} outfit
+                </div>
+            `;
+            resultsContainer.innerHTML += genderHtml;
+        }
+
         const categories = {
             'top': { icon: 'fas fa-tshirt', title: 'Top' },
             'bottom': { icon: 'fas fa-tshirt', title: 'Bottom' },
@@ -142,6 +154,8 @@ document.addEventListener('DOMContentLoaded', function() {
         };
 
         Object.keys(fashion_items).forEach(category => {
+            if (category === 'gender') return; // Skip gender in category loop
+            
             const description = fashion_items[category];
             const products = search_results[category] || [];
             
@@ -197,7 +211,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <p class="card-text text-success fw-bold">${productPrice}</p>
                         <p class="card-text"><small class="text-muted">from ${productSource}</small></p>
                         <div class="mt-auto">
-                            <a href="${productLink}" target="_blank" class="btn btn-shop-now btn-primary w-100">
+                            <a href="${productLink}" target="_blank" rel="noopener noreferrer" class="btn btn-shop-now btn-primary w-100">
                                 <i class="fas fa-shopping-cart me-2"></i>Shop Now
                             </a>
                         </div>

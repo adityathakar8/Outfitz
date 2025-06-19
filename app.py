@@ -87,6 +87,7 @@ def analyze_image_with_gpt4o(base64_image):
 
 Please respond with a JSON object containing the following structure:
 {
+    "gender": "male or female (based on the person wearing the outfit)",
     "top": "description of top/shirt/blouse etc.",
     "bottom": "description of pants/skirt/shorts etc.",
     "footwear": "description of shoes/sandals/boots etc.",
@@ -94,7 +95,7 @@ Please respond with a JSON object containing the following structure:
     "style": "overall style (e.g. ethnic, casual, formal, bohemian, etc.)"
 }
 
-If any category is not visible or not applicable, use "not visible" as the value. Be specific and descriptive for search purposes, including colors, patterns, and style details."""
+If any category is not visible or not applicable, use "not visible" as the value. Be specific and descriptive for search purposes, including colors, patterns, and style details. Always include the gender field to help with product search."""
                         },
                         {
                             "type": "image_url",
@@ -126,6 +127,7 @@ If any category is not visible or not applicable, use "not visible" as the value
 def get_demo_analysis():
     """Return demo fashion analysis when OpenAI API is not available"""
     return {
+        "gender": "female",
         "top": "casual cotton t-shirt in blue or dark color",
         "bottom": "denim jeans or casual pants",
         "footwear": "sneakers or casual shoes",
@@ -137,32 +139,33 @@ def search_similar_products(fashion_items):
     """Search for similar products using SerpAPI"""
     if not SERP_API_KEY:
         logging.error("SerpAPI key not configured")
-        return get_demo_products()
+        return {}
     
     search_results = {}
+    
+    # Extract gender for gender-aware search
+    gender = fashion_items.get('gender', 'female').lower()
+    if gender not in ['male', 'female']:
+        gender = 'female'  # Default fallback
     
     # Sites to search
     sites = ["myntra.com", "ajio.com"]
     
     for category, description in fashion_items.items():
-        if description and description.lower() != "not visible":
-            logging.info(f"Searching for {category}: {description}")
+        if category != 'gender' and description and description.lower() != "not visible":
+            logging.info(f"Searching for {category}: {description} (gender: {gender})")
             
             category_results = []
             
             # Only search one site to speed up response
             try:
-                # Search on first site only
-                products = search_products_on_site(description, sites[0])
+                # Search on first site only with gender-aware query
+                products = search_products_on_site(description, sites[0], gender)
                 category_results.extend(products)
                         
             except Exception as e:
                 logging.error(f"Error searching for {category}: {str(e)}")
                 continue
-            
-            # If no results found, add demo products
-            if not category_results:
-                category_results = get_demo_products_for_category(category)
             
             # Take top 3 results
             search_results[category] = category_results[:3]
@@ -227,11 +230,11 @@ def get_demo_products_for_category(category):
     }
     return demo_products.get(category, [])
 
-def search_products_on_site(description, site):
-    """Search for products on a specific site using SerpAPI"""
+def search_products_on_site(description, site, gender="female"):
+    """Search for products on a specific site using SerpAPI with gender-aware search"""
     try:
-        # Simplify the search query to improve results
-        query = f"{description[:50]} {site}"  # Limit description length
+        # Create gender-aware search query
+        query = f"{gender} {description[:50]} site:{site}"
         
         params = {
             'engine': 'google_shopping',
@@ -242,7 +245,7 @@ def search_products_on_site(description, site):
             'hl': 'en'
         }
         
-        response = requests.get('https://serpapi.com/search', params=params, timeout=5)  # Reduced timeout
+        response = requests.get('https://serpapi.com/search', params=params, timeout=5)
         response.raise_for_status()
         
         data = response.json()
