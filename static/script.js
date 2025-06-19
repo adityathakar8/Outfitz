@@ -106,6 +106,17 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         console.log('File validation passed, reading file...');
+        
+        // Create a DataTransfer object to properly set the file input
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        
+        if (type === 'outfit') {
+            outfitInput.files = dataTransfer.files;
+        } else if (type === 'selfie') {
+            selfieInput.files = dataTransfer.files;
+        }
+        
         const reader = new FileReader();
         reader.onload = (e) => {
             console.log('File read successfully for', type);
