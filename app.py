@@ -34,7 +34,7 @@ def analyze_outfit():
         
         # Validate image file type
         allowed_extensions = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
-        if not ('.' in image_file.filename and 
+        if not (image_file.filename and '.' in image_file.filename and 
                 image_file.filename.rsplit('.', 1)[1].lower() in allowed_extensions):
             return jsonify({'error': 'Invalid image format. Please upload PNG, JPG, JPEG, GIF, or WebP files.'}), 400
         
@@ -105,9 +105,14 @@ If any category is not visible or not applicable, use "not visible" as the value
             max_tokens=500
         )
         
-        result = json.loads(response.choices[0].message.content)
-        logging.info(f"GPT-4o analysis result: {result}")
-        return result
+        content = response.choices[0].message.content
+        if content:
+            result = json.loads(content)
+            logging.info(f"GPT-4o analysis result: {result}")
+            return result
+        else:
+            logging.error("Empty response from GPT-4o")
+            return None
         
     except Exception as e:
         logging.error(f"Error in GPT-4o analysis: {str(e)}")

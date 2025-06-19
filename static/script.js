@@ -1,6 +1,8 @@
 // Get That Look - JavaScript functionality
 
 document.addEventListener('DOMContentLoaded', function() {
+    console.log('Script loaded successfully');
+    
     const uploadForm = document.getElementById('uploadForm');
     const uploadArea = document.getElementById('uploadArea');
     const imageInput = document.getElementById('imageInput');
@@ -10,6 +12,14 @@ document.addEventListener('DOMContentLoaded', function() {
     const errorSection = document.getElementById('errorSection');
     const resultsSection = document.getElementById('resultsSection');
     const resultsContainer = document.getElementById('resultsContainer');
+    
+    console.log('All elements found:', {
+        uploadForm: !!uploadForm,
+        uploadArea: !!uploadArea,
+        imageInput: !!imageInput,
+        imagePreview: !!imagePreview,
+        previewImg: !!previewImg
+    });
 
     // Drag and drop functionality
     uploadArea.addEventListener('dragover', (e) => {
@@ -31,6 +41,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     uploadArea.addEventListener('click', () => {
+        console.log('Upload area clicked');
         imageInput.click();
     });
 
@@ -43,23 +54,33 @@ document.addEventListener('DOMContentLoaded', function() {
     uploadForm.addEventListener('submit', handleFormSubmit);
 
     function handleFileSelect(file) {
+        console.log('File selected:', file.name, file.type, file.size);
+        
         // Validate file type
         if (!file.type.startsWith('image/')) {
+            console.log('Invalid file type');
             showError('Please select a valid image file.');
             return;
         }
 
         // Validate file size (max 10MB)
         if (file.size > 10 * 1024 * 1024) {
+            console.log('File too large');
             showError('Image file is too large. Please select an image smaller than 10MB.');
             return;
         }
 
+        console.log('File validation passed, reading file...');
         const reader = new FileReader();
         reader.onload = (e) => {
+            console.log('File read successfully');
             previewImg.src = e.target.result;
             imagePreview.classList.remove('d-none');
             hideError();
+        };
+        reader.onerror = (e) => {
+            console.error('Error reading file:', e);
+            showError('Error reading the image file.');
         };
         reader.readAsDataURL(file);
     }
