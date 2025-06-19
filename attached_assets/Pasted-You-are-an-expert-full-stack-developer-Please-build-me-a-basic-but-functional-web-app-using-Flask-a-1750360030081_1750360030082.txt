@@ -1,0 +1,74 @@
+You are an expert full-stack developer. Please build me a basic but functional web app using Flask and HTML/JavaScript, hosted on Replit.
+
+### 🌟 APP OVERVIEW:
+Create an MVP for a web app called **"Get That Look"**, where a user uploads a photo of an outfit, and the app:
+1. Uses the OpenAI GPT-4o Vision API to detect and describe individual fashion items in the outfit (top, bottom, shoes, accessories).
+2. Uses the SerpAPI to search Google for similar fashion items from Indian e-commerce sites (e.g., Myntra, Ajio).
+3. Displays clickable product cards (image + title + link) for the top 3 matches per item.
+
+---
+
+### 🔐 API Keys:
+Use environment variables:
+- `OPENAI_API_KEY` for GPT-4o API
+- `SERP_API_KEY` for SerpAPI
+
+---
+
+### 🧠 GPT-4o Prompt:
+Send the uploaded image to GPT-4o using this prompt:
+
+"You are a fashion stylist AI. Analyze the uploaded image and identify all clothing and accessories visible. List them as:
+
+- Top: description
+- Bottom: description
+- Footwear: description
+- Jewelry: description
+- Style: (e.g. ethnic, casual, formal, etc.)"
+
+Parse the response to extract search terms.
+
+---
+
+### 🔎 Product Search with SerpAPI:
+For each fashion item description from GPT-4o, run a Google Shopping search via SerpAPI using this query format:
+
+`"<item_description> site:myntra.com"`
+
+From the JSON response, extract the first 3 products from `"shopping_results"` and return:
+- Product title
+- Product thumbnail image
+- Product URL
+
+---
+
+### 🌐 FRONTEND REQUIREMENTS:
+- Basic HTML interface with:
+  - File upload input (accept only images)
+  - Submit button
+  - Display area to show search results (title, image, and link for each item)
+- Use fetch() in JavaScript to send the image to Flask backend
+- Display results in a readable, responsive layout
+
+---
+
+### 🛠 TECH REQUIREMENTS:
+- Use Python Flask for the backend
+- Use HTML + JS for the frontend (no framework needed)
+- Host entirely on Replit
+- Structure files as:
+  - main.py
+  - templates/index.html
+  - .env (for API keys)
+  - requirements.txt with packages: openai, flask, requests, python-dotenv
+
+---
+
+### ⚠️ NOTES:
+- Do not store any user images. Just process in memory and discard.
+- Make sure the Flask app is run using `if __name__ == "__main__":`
+- Include meaningful error handling and console logs for debugging
+
+---
+
+Please build and run the app, and show me a working demo of the core functionality with fake API keys if needed for testing.
