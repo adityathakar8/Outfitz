@@ -68,7 +68,7 @@ def analyze_image_with_gpt4o(base64_image):
     """Analyze outfit image using GPT-4o Vision API"""
     if not openai_client:
         logging.error("OpenAI API key not configured")
-        return None
+        return get_demo_analysis()
     
     try:
         # the newest OpenAI model is "gpt-4o" which was released May 13, 2024.
@@ -112,11 +112,24 @@ If any category is not visible or not applicable, use "not visible" as the value
             return result
         else:
             logging.error("Empty response from GPT-4o")
-            return None
+            return get_demo_analysis()
         
     except Exception as e:
         logging.error(f"Error in GPT-4o analysis: {str(e)}")
+        if "429" in str(e) or "quota" in str(e).lower():
+            logging.error("OpenAI API quota exceeded - using demo mode")
+            return get_demo_analysis()
         return None
+
+def get_demo_analysis():
+    """Return demo fashion analysis when OpenAI API is not available"""
+    return {
+        "top": "casual cotton t-shirt in blue or dark color",
+        "bottom": "denim jeans or casual pants",
+        "footwear": "sneakers or casual shoes",
+        "jewelry": "not visible",
+        "style": "casual everyday wear"
+    }
 
 def search_similar_products(fashion_items):
     """Search for similar products using SerpAPI"""
